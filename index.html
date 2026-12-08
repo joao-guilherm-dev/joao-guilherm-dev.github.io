@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>João Guilherme | Backend & AppSec</title>
+  <meta name="description" content="APIs de alta performance, automações inteligentes e segurança aplicada direto no seu código." />
+  <meta name="theme-color" content="#09090B" />
+
+  <!-- Fonts: Inter (texto) + JetBrains Mono (técnico) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            void: '#09090B',
+            surface: '#121216',
+            line: '#27272A',
+            ink: '#FAFAFA',
+            mute: '#A1A1AA',
+            brand: '#10B981',
+            accent: '#6366F1'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body { background: #09090B; color: #FAFAFA; -webkit-font-smoothing: antialiased; }
+    ::selection { background: rgba(16,185,129,.35); color: #fff; }
+
+    /* Grid de fundo sutil */
+    .bg-grid {
+      background-image:
+        linear-gradient(to right, rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 40%, transparent 100%);
+    }
+    .text-gradient {
+      background: linear-gradient(90deg, #10B981 0%, #34D399 40%, #818CF8 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+
+    /* Spotlight que acompanha o cursor */
+    .spot { position: relative; isolation: isolate; }
+    .spot::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+      background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgba(16,185,129,.10), transparent 45%);
+      opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    }
+    .spot::after {
+      content: ""; position: absolute; inset: -1px; border-radius: inherit; z-index: -2; padding: 1px;
+      background: radial-gradient(260px circle at var(--x, 50%) var(--y, 50%), rgba(16,185,129,.55), rgba(99,102,241,.25) 40%, transparent 70%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor; mask-composite: exclude;
+      opacity: 0; transition: opacity .35s ease; pointer-events: none;
+    }
+    .spot:hover::before, .spot:hover::after { opacity: 1; }
+
+    /* Reveal on scroll */
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+    .reveal.in { opacity: 1; transform: none; }
+
+    /* Pulse badge */
+    @keyframes ping2 { 0% { transform: scale(1); opacity: .7 } 80%,100% { transform: scale(2.4); opacity: 0 } }
+    .pulse-dot::after { content:""; position:absolute; inset:0; border-radius:9999px; background:#10B981; animation: ping2 1.8s cubic-bezier(0,0,.2,1) infinite; }
+
+    /* Code highlight */
+    .code { tab-size: 4; }
+    .tk-c { color: #6B7280; font-style: italic; }
+    .tk-s { color: #34D399; }
+    .tk-k { color: #A5B4FC; }
+    .tk-a { color: #F472B6; }
+    .tk-n { color: #FBBF24; }
+    .code-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .code-scroll::-webkit-scrollbar-thumb { background: #27272A; border-radius: 8px; }
+
+    /* Accordion */
+    .acc-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s ease; }
+    .acc-panel > div { overflow: hidden; }
+    .acc-item.open .acc-panel { grid-template-rows: 1fr; }
+    .acc-item.open .acc-icon { transform: rotate(45deg); color: #10B981; }
+
+    /* Language switch fade */
+    .i18n-fade [data-i18n], .i18n-fade [data-i18n-html] { transition: opacity .18s ease; }
+
+    @keyframes shake { 10%,90%{transform:translateX(-1px)} 20%,80%{transform:translateX(2px)} 30%,50%,70%{transform:translateX(-3px)} 40%,60%{transform:translateX(3px)} }
+    .shake { animation: shake .4s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+
+<body class="font-sans min-h-screen overflow-x-hidden">
+
+  <!-- ================================================================
+       NAVBAR (Glassmorphism)
+  ================================================================= -->
+  <header class="fixed top-0 inset-x-0 z-50">
+    <nav class="mx-auto max-w-6xl mt-3 px-3 sm:px-4">
+      <div class="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-void/70 backdrop-blur-xl px-3 sm:px-4 py-2.5 shadow-[0_8px_30px_rgba(0,0,0,.35)]">
+        <!-- Logo -->
+        <a href="#top" class="flex items-center gap-2.5 min-w-0" aria-label="João Guilherme — home">
+          <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true" class="shrink-0">
+            <rect x="1" y="1" width="30" height="30" rx="8" fill="#121216" stroke="#27272A"/>
+            <path d="M9 11l5 5-5 5" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16.5 21H23" stroke="#6366F1" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <span class="truncate text-sm font-semibold tracking-tight">João Guilherme <span class="text-mute font-normal hidden sm:inline">| Backend &amp; AppSec</span></span>
+        </a>
+
+        <!-- Links desktop -->
+        <ul class="hidden lg:flex items-center gap-1 text-sm text-mute">
+          <li><a href="#solucoes" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-white/5 transition" data-i18n="nav.solutions">Soluções</a></li>
+          <li><a href="#projetos" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-white/5 transition" data-i18n="nav.projects">Projetos</a></li>
+          <li><a href="#simulador" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-white/5 transition" data-i18n="nav.estimator">Simulador</a></li>
+          <li><a href="#faq" class="px-3 py-1.5 rounded-lg hover:text-ink hover:bg-white/5 transition" data-i18n="nav.faq">FAQ</a></li>
+        </ul>
+
+        <!-- Controles à direita -->
+        <div class="flex items-center gap-2">
+          <!-- Grupo: Toggle PT/EN + Mute (sempre visível) -->
+          <div class="flex items-center gap-1 rounded-xl border border-line bg-surface/80 p-1">
+            <button type="button" class="lang-toggle relative flex items-center rounded-lg font-mono text-[11px] font-semibold tracking-wider" aria-label="Alternar idioma / Switch language" data-i18n-aria="aria.lang">
+              <span data-l="pt" class="px-2 py-1 rounded-md transition">PT</span>
+              <span data-l="en" class="px-2 py-1 rounded-md transition">EN</span>
+            </button>
+            <span class="w-px h-5 bg-line"></span>
+            <button type="button" class="sound-toggle grid place-items-center w-7 h-7 rounded-md text-mute hover:text-ink hover:bg-white/5 transition" aria-label="Som" data-i18n-aria="aria.sound">
+              <svg class="icon-on w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+              <svg class="icon-off w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+            </button>
+          </div>
+
+          <a href="#simulador" class="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-ink text-void text-sm font-semibold px-3.5 py-2 hover:bg-white transition" data-i18n="nav.cta">Iniciar Projeto</a>
+
+          <!-- Hamburger mobile -->
+          <button type="button" id="menuBtn" class="lg:hidden grid place-items-center w-9 h-9 rounded-xl border border-line text-mute hover:text-ink" aria-expanded="false" aria-controls="mobileMenu" aria-label="Menu" data-i18n-aria="aria.menu">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path id="menuIcon" d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Menu mobile -->
+      <div id="mobileMenu" class="lg:hidden hidden mt-2 rounded-2xl border border-line bg-void/95 backdrop-blur-xl p-3">
+        <ul class="grid gap-1 text-sm">
+          <li><a href="#solucoes" class="mobile-link block px-3 py-2.5 rounded-lg hover:bg-white/5" data-i18n="nav.solutions">Soluções</a></li>
+          <li><a href="#projetos" class="mobile-link block px-3 py-2.5 rounded-lg hover:bg-white/5" data-i18n="nav.projects">Projetos</a></li>
+          <li><a href="#simulador" class="mobile-link block px-3 py-2.5 rounded-lg hover:bg-white/5" data-i18n="nav.estimator">Simulador</a></li>
+          <li><a href="#faq" class="mobile-link block px-3 py-2.5 rounded-lg hover:bg-white/5" data-i18n="nav.faq">FAQ</a></li>
+        </ul>
+        <div class="mt-3 pt-3 border-t border-line flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2 text-xs text-mute">
+            <span data-i18n="nav.language">Idioma</span>
+            <button type="button" class="lang-toggle relative flex items-center rounded-lg border border-line bg-surface p-1 font-mono text-[11px] font-semibold tracking-wider" aria-label="Alternar idioma / Switch language" data-i18n-aria="aria.lang">
+              <span data-l="pt" class="px-2 py-1 rounded-md transition">PT</span>
+              <span data-l="en" class="px-2 py-1 rounded-md transition">EN</span>
+            </button>
+          </div>
+          <a href="#simulador" class="mobile-link inline-flex rounded-xl bg-ink text-void text-sm font-semibold px-3.5 py-2" data-i18n="nav.cta">Iniciar Projeto</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- ================================================================
+         HERO
+    ================================================================= -->
+    <section class="relative pt-32 sm:pt-36 pb-20 sm:pb-28">
+      <div class="absolute inset-0 bg-grid pointer-events-none" aria-hidden="true"></div>
+      <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] max-w-[140vw] h-[500px] rounded-full bg-brand/10 blur-[120px] pointer-events-none" aria-hidden="true"></div>
+      <div class="absolute top-40 right-0 w-[400px] h-[400px] rounded-full bg-accent/10 blur-[120px] pointer-events-none" aria-hidden="true"></div>
+
+      <div class="relative mx-auto max-w-6xl px-4 grid lg:grid-cols-[1.05fr_1fr] gap-12 lg:gap-10 items-center">
+        <div class="reveal">
+          <div class="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1.5 text-[11px] sm:text-xs font-mono text-emerald-300">
+            <span class="relative w-2 h-2 rounded-full bg-brand pulse-dot"></span>
+            <span data-i18n="hero.badge">Agenda Aberta para Projetos Freelance &amp; Contratos PJ</span>
+          </div>
+
+          <h1 class="mt-6 text-[2.15rem] leading-[1.08] sm:text-5xl lg:text-[3.4rem] font-bold tracking-tight" data-i18n-html="hero.title">
+            APIs de alta performance, automações inteligentes e <span class="text-gradient">segurança aplicada direto no seu código.</span>
+          </h1>
+
+          <p class="mt-5 text-base sm:text-lg text-mute max-w-xl leading-relaxed" data-i18n="hero.sub">
+            Backend escalável em Python e Java, deploy em containers com CI/CD e proteção contra vulnerabilidades desde o primeiro commit — com entregas previsíveis e código que você pode auditar.
+          </p>
+
+          <div class="mt-8 flex flex-col sm:flex-row gap-3">
+            <a href="#simulador" class="group inline-flex items-center justify-center gap-2 rounded-xl bg-brand text-void font-semibold px-5 py-3 hover:bg-emerald-400 transition shadow-[0_0_0_1px_rgba(16,185,129,.4),0_8px_30px_rgba(16,185,129,.25)]">
+              <span data-i18n="hero.cta1">Simular Escopo</span>
+              <svg class="w-4 h-4 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a href="https://github.com/joao-guilherm-dev" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-3 font-semibold hover:border-zinc-600 hover:bg-white/5 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+              <span data-i18n="hero.cta2">Ver GitHub</span>
+            </a>
+          </div>
+
+          <dl class="mt-10 grid grid-cols-3 gap-3 max-w-lg">
+            <div class="rounded-xl border border-line bg-surface/60 p-3">
+              <dt class="font-mono text-[11px] text-mute" data-i18n="hero.s1l">Auth</dt>
+              <dd class="mt-1 font-mono text-xs sm:text-sm text-ink">JWT · OAuth2</dd>
+            </div>
+            <div class="rounded-xl border border-line bg-surface/60 p-3">
+              <dt class="font-mono text-[11px] text-mute" data-i18n="hero.s2l">Deploy</dt>
+              <dd class="mt-1 font-mono text-xs sm:text-sm text-ink">Docker · CI/CD</dd>
+            </div>
+            <div class="rounded-xl border border-line bg-surface/60 p-3">
+              <dt class="font-mono text-[11px] text-mute" data-i18n="hero.s3l">Segurança</dt>
+              <dd class="mt-1 font-mono text-xs sm:text-sm text-ink">OWASP Top 10</dd>
+            </div>
+          </dl>
+        </div>
+
+        <!-- Terminal interativo -->
+        <div class="reveal min-w-0" style="transition-delay:.12s">
+          <div class="spot rounded-2xl border border-line bg-surface shadow-[0_30px_80px_-20px_rgba(0,0,0,.7)] overflow-hidden">
+            <!-- Top bar -->
+            <div class="flex items-center justify-between gap-2 border-b border-line px-3 py-2.5 bg-[#0E0E12]">
+              <div class="flex items-center gap-1.5 shrink-0" aria-hidden="true">
+                <span class="w-3 h-3 rounded-full bg-[#3F3F46]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#3F3F46]"></span>
+                <span class="w-3 h-3 rounded-full bg-[#3F3F46]"></span>
+              </div>
+              <div class="flex items-center gap-2 font-mono text-[11px]">
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 rounded-md border border-brand/30 bg-brand/10 px-2 py-0.5 text-emerald-300">
+                  <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+                  <span id="statusText">200 OK | 12ms</span>
+                </span>
+              </div>
+            </div>
+            <!-- Tabs -->
+            <div class="flex items-center justify-between gap-2 border-b border-line bg-[#0E0E12] pr-2">
+              <div class="flex overflow-x-auto code-scroll" role="tablist" aria-label="Code samples">
+                <button type="button" role="tab" class="code-tab shrink-0 font-mono text-[11px] sm:text-xs px-3 py-2.5 border-b-2 transition" data-tab="py" aria-selected="true">api_gestao.py</button>
+                <button type="button" role="tab" class="code-tab shrink-0 font-mono text-[11px] sm:text-xs px-3 py-2.5 border-b-2 transition" data-tab="java" aria-selected="false">intrusion_monitor.java</button>
+                <button type="button" role="tab" class="code-tab shrink-0 font-mono text-[11px] sm:text-xs px-3 py-2.5 border-b-2 transition" data-tab="yml" aria-selected="false">docker-compose.yml</button>
+              </div>
+              <button type="button" id="copyBtn" class="shrink-0 inline-flex items-center gap-1.5 rounded-md border border-line px-2 py-1 font-mono text-[11px] text-mute hover:text-ink hover:border-zinc-600 transition">
+                <svg id="copyIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+                <span id="copyLabel" data-i18n="term.copy">Copiar Código</span>
+              </button>
+            </div>
+            <!-- Code -->
+            <div class="relative">
+              <pre class="code code-scroll overflow-auto h-[360px] sm:h-[400px] p-4 text-[11.5px] sm:text-[12.5px] leading-[1.7] font-mono text-zinc-300"><code id="codeView"></code></pre>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface to-transparent"></div>
+            </div>
+            <div class="flex items-center justify-between border-t border-line px-3 py-2 font-mono text-[10.5px] text-mute bg-[#0E0E12]">
+              <span id="langLabel">Python 3.12 · FastAPI</span>
+              <span class="hidden sm:inline">UTF-8 · LF</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SOLUÇÕES (Bento Grid)
+    ================================================================= -->
+    <section id="solucoes" class="relative py-20 sm:py-28 scroll-mt-24">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="reveal max-w-2xl">
+          <p class="font-mono text-xs text-brand" data-i18n="sol.eyebrow">// soluções freelance</p>
+          <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight" data-i18n="sol.title">Do endpoint ao deploy — com segurança em cada camada.</h2>
+          <p class="mt-4 text-mute" data-i18n="sol.sub">Serviços pensados para startups, agências e empresas que precisam de backend confiável sem montar um time inteiro.</p>
+        </div>
+
+        <div class="mt-12 grid gap-4 md:grid-cols-6">
+          <!-- API -->
+          <article class="spot reveal md:col-span-4 rounded-2xl border border-line bg-surface p-6 sm:p-7">
+            <div class="flex items-start justify-between gap-4">
+              <div class="grid place-items-center w-11 h-11 rounded-xl bg-brand/10 border border-brand/25 text-brand">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/><path d="m14 4-4 16"/></svg>
+              </div>
+              <span class="font-mono text-[11px] text-mute border border-line rounded-md px-2 py-0.5">GET /api/v1</span>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.api.t">Desenvolvimento de APIs &amp; Sistemas Backend</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.api.d">Código-fonte limpo em repositório Git, documentação interativa (Swagger/OpenAPI), autenticação segura com JWT e RBAC, integração com banco de dados e suíte de testes automatizados.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Python · FastAPI</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Java 21 · Spring Boot</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">PostgreSQL · SQL</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">JWT · RBAC</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Swagger</span>
+            </div>
+          </article>
+
+          <!-- Integrações -->
+          <article class="spot reveal md:col-span-2 rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.06s">
+            <div class="grid place-items-center w-11 h-11 rounded-xl bg-accent/10 border border-accent/30 text-indigo-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.int.t">Automação de Tarefas &amp; Integração de Sistemas</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.int.d">Scripts sob medida e conectores entre APIs e webhooks: gateways de pagamento, CRMs, WhatsApp e bancos de dados, com rotinas agendadas e documentação de operação.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Bash</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">PowerShell</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Webhooks</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Cron</span>
+            </div>
+          </article>
+
+          <!-- Monitoramento de Logs (Blue Team) -->
+          <article class="spot reveal md:col-span-3 rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.08s">
+            <div class="flex items-start justify-between gap-4">
+              <div class="grid place-items-center w-11 h-11 rounded-xl bg-brand/10 border border-brand/25 text-brand">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              </div>
+              <span class="font-mono text-[11px] text-amber-300 border border-amber-400/30 bg-amber-400/10 rounded-md px-2 py-0.5">ALERT · brute_force</span>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.logs.t">Monitoramento de Logs &amp; Detecção de Ameaças</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.logs.d">Pipeline de ingestão e análise de logs em tempo real, regras de alerta customizadas para atividades suspeitas (brute force, anomalias, reverse shells) e painel ou relatório de incidentes.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Blue Team</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Java 21 · Spring Boot</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Linux · Syslog</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Threat Hunting</span>
+            </div>
+          </article>
+
+          <!-- Active Directory -->
+          <article class="spot reveal md:col-span-3 rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.1s">
+            <div class="flex items-start justify-between gap-4">
+              <div class="grid place-items-center w-11 h-11 rounded-xl bg-accent/10 border border-accent/30 text-indigo-300">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 17M12 11.5l5.5 5.5"/></svg>
+              </div>
+              <span class="font-mono text-[11px] text-mute border border-line rounded-md px-2 py-0.5">LDAP · DC=corp</span>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.ad.t">Avaliação de Segurança de Active Directory</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.ad.d">Mapeamento de permissões críticas, contas privilegiadas, GPOs vulneráveis e caminhos de escalonamento de privilégio, com relatório técnico e executivo e plano prático de hardening.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Active Directory</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">LDAP · ldap3</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">BloodHound</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">PowerShell</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Windows Server</span>
+            </div>
+          </article>
+
+          <!-- Segurança -->
+          <article class="spot reveal md:col-span-3 rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.1s">
+            <div class="flex items-start justify-between gap-4">
+              <div class="grid place-items-center w-11 h-11 rounded-xl bg-brand/10 border border-brand/25 text-brand">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
+              <span class="font-mono text-[11px] text-emerald-300 border border-brand/30 bg-brand/10 rounded-md px-2 py-0.5">0 critical</span>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.sec.t">Cibersegurança &amp; Pentest Web (AppSec)</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.sec.d">Revisão de código seguro e testes de intrusão em APIs e aplicações web, com relatório priorizado por risco, evidências e plano de correção.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">OWASP API Top 10</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Burp Suite</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Hardening</span>
+            </div>
+          </article>
+
+          <!-- Deploy -->
+          <article class="spot reveal md:col-span-3 rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.14s">
+            <div class="flex items-start justify-between gap-4">
+              <div class="grid place-items-center w-11 h-11 rounded-xl bg-accent/10 border border-accent/30 text-indigo-300">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="M12 22V12"/></svg>
+              </div>
+              <span class="font-mono text-[11px] text-mute border border-line rounded-md px-2 py-0.5">✓ pipeline passed</span>
+            </div>
+            <h3 class="mt-5 text-xl font-semibold" data-i18n="sol.dep.t">Arquitetura Docker &amp; Esteira CI/CD Segura</h3>
+            <p class="mt-2 text-mute leading-relaxed" data-i18n="sol.dep.d">Aplicações novas ou legadas em containers otimizados (Dockerfile + docker-compose), esteira automatizada de testes, análise estática de segurança (SAST) e deploy em nuvem.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Docker Compose</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">GitHub Actions</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">SAST</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Nginx</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-1">Linux</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         MODELOS DE CONTRATAÇÃO
+    ================================================================= -->
+    <section id="modelos" class="relative py-20 sm:py-28 border-t border-line/60 scroll-mt-24">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="reveal max-w-2xl">
+          <p class="font-mono text-xs text-brand" data-i18n="mod.eyebrow">// modelos de contratação</p>
+          <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight" data-i18n="mod.title">Escolha o formato que cabe no seu momento.</h2>
+          <p class="mt-4 text-mute" data-i18n="mod.sub">Contratos claros, entregas por marcos e transparência total sobre prazo e escopo.</p>
+        </div>
+
+        <div class="mt-12 grid gap-4 lg:grid-cols-3">
+          <!-- Escopo fechado -->
+          <article class="spot reveal flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-7">
+            <span class="font-mono text-[11px] text-mute">01</span>
+            <h3 class="mt-3 text-xl font-semibold" data-i18n="mod.m1.t">Escopo Fechado</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed" data-i18n="mod.m1.d">Ideal para MVPs e entregas bem definidas. Valor e prazo fixos, acordados antes do início.</p>
+            <ul class="mt-6 space-y-3 text-sm flex-1">
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m1.f1">Proposta com escopo, marcos e critérios de aceite</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m1.f2">Pagamento por etapas entregues</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m1.f3">30 dias de garantia para correções</span></li>
+            </ul>
+            <div class="mt-6 pt-5 border-t border-line font-mono text-xs text-mute" data-i18n="mod.m1.tag">→ melhor para: MVP / projeto pontual</div>
+          </article>
+
+          <!-- Sprint -->
+          <article class="spot reveal relative flex flex-col rounded-2xl border border-brand/40 bg-gradient-to-b from-brand/[0.07] to-surface p-6 sm:p-7 lg:-translate-y-2" style="transition-delay:.06s">
+            <span class="absolute -top-3 right-6 rounded-full bg-brand text-void font-mono text-[10.5px] font-semibold px-2.5 py-1" data-i18n="mod.m2.badge">MAIS FLEXÍVEL</span>
+            <span class="font-mono text-[11px] text-emerald-300">02</span>
+            <h3 class="mt-3 text-xl font-semibold" data-i18n="mod.m2.t">Sprint / Pacote de Horas</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed" data-i18n="mod.m2.d">Para times que precisam de reforço técnico com prioridades que evoluem. Você define o backlog, eu executo.</p>
+            <ul class="mt-6 space-y-3 text-sm flex-1">
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m2.f1">Sprints de 1 ou 2 semanas com demo ao final</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m2.f2">Relatório de horas e progresso semanal</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m2.f3">Trabalho direto no seu repositório e board</span></li>
+            </ul>
+            <div class="mt-6 pt-5 border-t border-brand/25 font-mono text-xs text-emerald-300/80" data-i18n="mod.m2.tag">→ melhor para: evolução contínua / growth</div>
+          </article>
+
+          <!-- Retainer -->
+          <article class="spot reveal flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-7" style="transition-delay:.12s">
+            <span class="font-mono text-[11px] text-mute">03</span>
+            <h3 class="mt-3 text-xl font-semibold" data-i18n="mod.m3.t">Retainer Mensal</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed" data-i18n="mod.m3.d">Consultoria contínua de backend e segurança: manutenção, monitoramento, revisões de código e suporte técnico estratégico.</p>
+            <ul class="mt-6 space-y-3 text-sm flex-1">
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m3.f1">Horas mensais reservadas com SLA de resposta</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m3.f2">Revisão de PRs e auditoria de segurança recorrente</span></li>
+              <li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="mod.m3.f3">Advisory técnico para decisões de arquitetura</span></li>
+            </ul>
+            <div class="mt-6 pt-5 border-t border-line font-mono text-xs text-mute" data-i18n="mod.m3.tag">→ melhor para: produto em produção / enterprise</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         SIMULADOR DE ESCOPO & ORÇAMENTO
+    ================================================================= -->
+    <section id="simulador" class="relative py-20 sm:py-28 border-t border-line/60 scroll-mt-24">
+      <div class="absolute left-1/2 -translate-x-1/2 top-24 w-[700px] max-w-[120vw] h-[400px] rounded-full bg-accent/[0.07] blur-[120px] pointer-events-none" aria-hidden="true"></div>
+      <div class="relative mx-auto max-w-6xl px-4">
+        <div class="reveal max-w-2xl">
+          <p class="font-mono text-xs text-brand" data-i18n="sim.eyebrow">// simulador de escopo</p>
+          <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight" data-i18n="sim.title">Monte seu projeto e receba uma estimativa em segundos.</h2>
+          <p class="mt-4 text-mute" data-i18n="sim.sub">Selecione o que você precisa. O prazo e os entregáveis são calculados em tempo real — depois é só enviar o briefing.</p>
+        </div>
+
+        <div class="mt-12 grid gap-4 lg:grid-cols-[1.25fr_1fr] items-start">
+          <!-- Configurador -->
+          <form id="simForm" class="spot reveal rounded-2xl border border-line bg-surface p-5 sm:p-7 space-y-8" onsubmit="return false">
+            <!-- Passo 1 -->
+            <fieldset>
+              <legend class="flex items-center gap-2 text-sm font-semibold">
+                <span class="grid place-items-center w-6 h-6 rounded-md bg-white/5 border border-line font-mono text-[11px]">1</span>
+                <span data-i18n="sim.step1">Tipo de demanda</span>
+                <span class="font-normal text-mute text-xs" data-i18n="sim.step1h">(selecione uma ou mais)</span>
+              </legend>
+              <div class="mt-4 grid sm:grid-cols-2 gap-3">
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="api" class="peer sr-only" checked />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.api">API REST / Backend</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">FastAPI · Spring · SQL</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="int" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.int">Integração / Webhook</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">Pagamentos · CRM · WhatsApp</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="sec" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.sec">Auditoria de Segurança / Pentest</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">AppSec · OWASP · Logs</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="dep" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.dep">Deploy Docker / Cloud</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">Docker · CI/CD · SAST</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="logs" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.logs">Monitoramento de Logs / Blue Team</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">Syslog · Alertas · Threat Hunting</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="checkbox" name="svc" value="ad" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <div class="flex items-center justify-between gap-2"><span class="font-medium text-sm" data-i18n="sim.svc.ad">Auditoria de Active Directory</span><span class="chk w-4 h-4 rounded border border-line grid place-items-center"></span></div>
+                    <p class="mt-1 font-mono text-[11px] text-mute">LDAP · BloodHound · GPOs</p>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Passo 2 -->
+            <fieldset>
+              <legend class="flex items-center gap-2 text-sm font-semibold">
+                <span class="grid place-items-center w-6 h-6 rounded-md bg-white/5 border border-line font-mono text-[11px]">2</span>
+                <span data-i18n="sim.step2">Nível de complexidade</span>
+              </legend>
+              <div class="mt-4 grid sm:grid-cols-3 gap-3">
+                <label class="cursor-pointer">
+                  <input type="radio" name="cx" value="mvp" class="peer sr-only" checked />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-accent peer-checked:bg-accent/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">
+                    <span class="font-mono text-xs font-semibold" data-i18n="sim.cx.mvp">MVP</span>
+                    <p class="mt-1 text-xs text-mute leading-snug" data-i18n="sim.cx.mvpd">Validar a ideia rápido, com o essencial bem feito.</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="cx" value="growth" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-accent peer-checked:bg-accent/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">
+                    <span class="font-mono text-xs font-semibold" data-i18n="sim.cx.growth">Intermediário / Growth</span>
+                    <p class="mt-1 text-xs text-mute leading-snug" data-i18n="sim.cx.growthd">Produto com usuários reais, mais regras e integrações.</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="cx" value="ent" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-accent peer-checked:bg-accent/[0.08] peer-focus-visible:ring-2 peer-focus-visible:ring-accent/60">
+                    <span class="font-mono text-xs font-semibold" data-i18n="sim.cx.ent">Escala / Enterprise</span>
+                    <p class="mt-1 text-xs text-mute leading-snug" data-i18n="sim.cx.entd">Alto volume, compliance, observabilidade e SLA.</p>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+
+            <!-- Passo 3 -->
+            <fieldset>
+              <legend class="flex items-center gap-2 text-sm font-semibold">
+                <span class="grid place-items-center w-6 h-6 rounded-md bg-white/5 border border-line font-mono text-[11px]">3</span>
+                <span data-i18n="sim.step3">Urgência</span>
+              </legend>
+              <div class="mt-4 grid grid-cols-2 gap-3">
+                <label class="cursor-pointer">
+                  <input type="radio" name="ur" value="normal" class="peer sr-only" checked />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-brand peer-checked:bg-brand/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-brand/60">
+                    <span class="font-mono text-xs font-semibold" data-i18n="sim.ur.normal">Normal</span>
+                    <p class="mt-1 text-xs text-mute leading-snug" data-i18n="sim.ur.normald">Cronograma padrão, sem taxa extra.</p>
+                  </div>
+                </label>
+                <label class="cursor-pointer">
+                  <input type="radio" name="ur" value="fast" class="peer sr-only" />
+                  <div class="h-full rounded-xl border border-line bg-void/60 p-4 transition hover:border-zinc-600 peer-checked:border-amber-400 peer-checked:bg-amber-400/[0.06] peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400/60">
+                    <span class="font-mono text-xs font-semibold">⚡ <span data-i18n="sim.ur.fast">Fast-Track</span></span>
+                    <p class="mt-1 text-xs text-mute leading-snug" data-i18n="sim.ur.fastd">Prioridade na agenda, prazo ~35% menor.</p>
+                  </div>
+                </label>
+              </div>
+            </fieldset>
+          </form>
+
+          <!-- Painel de resultado -->
+          <aside class="reveal lg:sticky lg:top-24 rounded-2xl border border-line bg-[#0E0E12] overflow-hidden" style="transition-delay:.08s" aria-live="polite">
+            <div class="flex items-center justify-between border-b border-line px-5 py-3">
+              <span class="font-mono text-xs text-mute" data-i18n="sim.result">estimate.json</span>
+              <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-brand"></span><span data-i18n="sim.live">tempo real</span></span>
+            </div>
+            <div class="p-5 sm:p-6">
+              <p class="text-xs text-mute" data-i18n="sim.deadline">Prazo estimado</p>
+              <div class="mt-1 flex items-baseline gap-2 flex-wrap">
+                <span id="estDays" class="font-mono text-4xl sm:text-5xl font-semibold tracking-tight">8–12</span>
+                <span class="font-mono text-sm text-mute" data-i18n="sim.businessDays">dias úteis</span>
+              </div>
+              <p id="estWeeks" class="mt-1 font-mono text-xs text-mute">≈ 2 semanas</p>
+
+              <div class="mt-5 grid grid-cols-2 gap-2 font-mono text-[11px]">
+                <div class="rounded-lg border border-line bg-surface px-3 py-2">
+                  <span class="block text-mute" data-i18n="sim.modelLabel">modelo sugerido</span>
+                  <span id="estModel" class="block mt-0.5 text-ink text-xs">Escopo Fechado</span>
+                </div>
+                <div class="rounded-lg border border-line bg-surface px-3 py-2">
+                  <span class="block text-mute" data-i18n="sim.prioLabel">prioridade</span>
+                  <span id="estPrio" class="block mt-0.5 text-ink text-xs">Normal</span>
+                </div>
+              </div>
+
+              <p class="mt-6 text-xs text-mute" data-i18n="sim.deliv">Entregáveis inclusos</p>
+              <ul id="estDeliv" class="mt-3 space-y-2 text-sm max-h-64 overflow-auto code-scroll pr-1"></ul>
+
+              <p id="fastNote" class="hidden mt-4 rounded-lg border border-amber-400/30 bg-amber-400/[0.06] px-3 py-2 text-xs text-amber-200" data-i18n="sim.fastNote">Fast-Track inclui taxa de prioridade de +35% e canal de comunicação dedicado.</p>
+
+              <a id="waBtn" href="#" target="_blank" rel="noopener noreferrer" class="mt-6 flex items-center justify-center gap-2 rounded-xl bg-brand text-void font-semibold px-5 py-3.5 hover:bg-emerald-400 transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.79-1.31l-.34-.2-3.56.93.95-3.47-.22-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.43-9.43 2.52 0 4.88.98 6.66 2.76a9.36 9.36 0 0 1 2.76 6.67c0 5.2-4.23 9.43-9.44 9.43m8.03-17.46A11.27 11.27 0 0 0 12.05.72C5.79.72.7 5.81.7 12.07c0 2 .52 3.95 1.52 5.67L.6 23.65l6.05-1.59a11.3 11.3 0 0 0 5.4 1.38h.01c6.25 0 11.35-5.1 11.35-11.36 0-3.03-1.18-5.88-3.33-8.03"/></svg>
+                <span data-i18n="sim.send">Enviar Briefing no WhatsApp</span>
+              </a>
+              <p id="simEmpty" class="hidden mt-3 text-center text-xs text-amber-300" data-i18n="sim.empty">Selecione pelo menos um tipo de demanda.</p>
+              <p class="mt-3 text-center text-[11px] text-mute leading-relaxed" data-i18n="sim.note">Estimativa indicativa. O orçamento final é enviado após uma conversa rápida sobre o escopo.</p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         PROJETOS EM DESTAQUE
+    ================================================================= -->
+    <section id="projetos" class="relative py-20 sm:py-28 border-t border-line/60 scroll-mt-24">
+      <div class="mx-auto max-w-6xl px-4">
+        <div class="reveal flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <p class="font-mono text-xs text-brand" data-i18n="proj.eyebrow">// prova técnica</p>
+            <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight" data-i18n="proj.title">Projetos em destaque</h2>
+            <p class="mt-4 text-mute" data-i18n="proj.sub">Código aberto, para você avaliar como eu penso, estruturo e protejo uma aplicação.</p>
+          </div>
+          <a href="https://github.com/joao-guilherm-dev" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 font-mono text-xs text-mute hover:text-ink transition">github.com/joao-guilherm-dev <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <!-- Cada card aponta para o repositório correspondente -->
+        <div class="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <a href="https://github.com/joao-guilherm-dev/log-intrusion-detector" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col rounded-2xl border border-line bg-surface p-6">
+            <div class="flex items-center justify-between">
+              <svg class="w-5 h-5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-6"/></svg>
+              <span class="font-mono text-[11px] text-mute group-hover:text-brand transition" data-i18n="proj.view">ver repositório ↗</span>
+            </div>
+            <h3 class="mt-5 text-lg font-semibold">Log Intrusion Detector</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed flex-1" data-i18n="proj.p1">Analisa logs de autenticação em tempo real, detecta padrões de força bruta e varredura, e dispara alertas por severidade.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-brand/10 border border-brand/25 text-emerald-300 px-2 py-0.5">Java 21</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Spring Boot</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Docker</span>
+            </div>
+          </a>
+
+          <a href="https://github.com/joao-guilherm-dev/API_USUARIOS" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col rounded-2xl border border-line bg-surface p-6" style="transition-delay:.06s">
+            <div class="flex items-center justify-between">
+              <svg class="w-5 h-5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span class="font-mono text-[11px] text-mute group-hover:text-brand transition" data-i18n="proj.view">ver repositório ↗</span>
+            </div>
+            <h3 class="mt-5 text-lg font-semibold" data-i18n="proj.p2t">API de Gestão de Usuários</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed flex-1" data-i18n="proj.p2">API REST com autenticação JWT, controle de acesso baseado em papéis (RBAC), validação rigorosa de entrada e documentação OpenAPI.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-brand/10 border border-brand/25 text-emerald-300 px-2 py-0.5">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">FastAPI</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Auth/RBAC</span>
+            </div>
+          </a>
+
+          <a href="https://github.com/joao-guilherm-dev/beacon-hunter" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col rounded-2xl border border-line bg-surface p-6" style="transition-delay:.12s">
+            <div class="flex items-center justify-between">
+              <svg class="w-5 h-5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4"/><circle cx="12" cy="12" r="2"/></svg>
+              <span class="font-mono text-[11px] text-mute group-hover:text-brand transition" data-i18n="proj.view">ver repositório ↗</span>
+            </div>
+            <h3 class="mt-5 text-lg font-semibold">beacon-hunter</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed flex-1" data-i18n="proj.p3">Detecta beaconing de malware para servidores C2 a partir de logs de conexão (Zeek, firewall, proxy, NetFlow). Pontua cada fluxo de 0 a 100 e mapeia os achados para o MITRE ATT&amp;CK.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-brand/10 border border-brand/25 text-emerald-300 px-2 py-0.5">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Zeek</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">MITRE ATT&amp;CK</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Blue Team</span>
+            </div>
+          </a>
+
+          <a href="https://github.com/joao-guilherm-dev/revshell-hunter" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col rounded-2xl border border-line bg-surface p-6">
+            <div class="flex items-center justify-between">
+              <svg class="w-5 h-5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></svg>
+              <span class="font-mono text-[11px] text-mute group-hover:text-brand transition" data-i18n="proj.view">ver repositório ↗</span>
+            </div>
+            <h3 class="mt-5 text-lg font-semibold">revshell-hunter</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed flex-1" data-i18n="proj.p4">Detecta reverse shells em hosts ao vivo ou em capturas PCAP, com regras configuráveis mapeadas ao MITRE ATT&amp;CK. Inclui regras Sigma, configuração Sysmon e queries para Splunk, Elastic e Microsoft Sentinel.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-brand/10 border border-brand/25 text-emerald-300 px-2 py-0.5">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Sigma · Sysmon</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">scapy</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Docker</span>
+            </div>
+          </a>
+
+          <a href="https://github.com/joao-guilherm-dev/sentinel-ops-toolkit" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col rounded-2xl border border-line bg-surface p-6" style="transition-delay:.06s">
+            <div class="flex items-center justify-between">
+              <svg class="w-5 h-5 text-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 10 2 2 4-4"/></svg>
+              <span class="font-mono text-[11px] text-mute group-hover:text-brand transition" data-i18n="proj.view">ver repositório ↗</span>
+            </div>
+            <h3 class="mt-5 text-lg font-semibold">Sentinel Ops Toolkit</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed flex-1" data-i18n="proj.p5">Ferramentas de automação e segurança para Windows: detecção de password spray (Event ID 4625), drift de configuração, integridade de arquivos (SHA-256), mini dashboard de SOC e relatório de saúde gerado com IA.</p>
+            <div class="mt-5 flex flex-wrap gap-2 font-mono text-[11px]">
+              <span class="rounded-md bg-brand/10 border border-brand/25 text-emerald-300 px-2 py-0.5">Python</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">PowerShell</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">Windows</span>
+              <span class="rounded-md bg-white/5 border border-line px-2 py-0.5">GitHub Actions</span>
+            </div>
+          </a>
+
+          <a href="https://github.com/joao-guilherm-dev?tab=repositories" target="_blank" rel="noopener noreferrer" class="spot reveal group flex flex-col items-start justify-center rounded-2xl border border-dashed border-line bg-surface/40 p-6" style="transition-delay:.12s">
+            <svg class="w-6 h-6 text-brand" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.030 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.250-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+            <h3 class="mt-4 text-lg font-semibold" data-i18n="proj.allT">Todos os repositórios</h3>
+            <p class="mt-2 text-sm text-mute leading-relaxed" data-i18n="proj.allD">Veja o código completo, testes e histórico de commits no GitHub.</p>
+            <span class="mt-4 font-mono text-xs text-mute group-hover:text-brand transition">github.com/joao-guilherm-dev ↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         FAQ
+    ================================================================= -->
+    <section id="faq" class="relative py-20 sm:py-28 border-t border-line/60 scroll-mt-24">
+      <div class="mx-auto max-w-3xl px-4">
+        <div class="reveal text-center">
+          <p class="font-mono text-xs text-brand" data-i18n="faq.eyebrow">// perguntas frequentes</p>
+          <h2 class="mt-3 text-3xl sm:text-4xl font-bold tracking-tight" data-i18n="faq.title">Antes de começarmos</h2>
+        </div>
+
+        <div class="mt-12 space-y-3" id="faqList">
+          <!-- itens gerados com data-i18n -->
+          <div class="acc-item reveal rounded-xl border border-line bg-surface">
+            <button type="button" class="acc-btn w-full flex items-center justify-between gap-4 text-left px-5 py-4" aria-expanded="false">
+              <span class="font-medium" data-i18n="faq.q1">Você emite Nota Fiscal?</span>
+              <svg class="acc-icon w-5 h-5 shrink-0 text-mute transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="acc-panel"><div><p class="px-5 pb-5 text-sm text-mute leading-relaxed" data-i18n="faq.a1">Sim. Atuo como Pessoa Jurídica (CNPJ/MEI) e emito Nota Fiscal de Serviço para cada pagamento. Para clientes internacionais, emito invoice em inglês com recebimento em USD ou EUR.</p></div></div>
+          </div>
+          <div class="acc-item reveal rounded-xl border border-line bg-surface">
+            <button type="button" class="acc-btn w-full flex items-center justify-between gap-4 text-left px-5 py-4" aria-expanded="false">
+              <span class="font-medium" data-i18n="faq.q2">Como funcionam pagamento e contrato?</span>
+              <svg class="acc-icon w-5 h-5 shrink-0 text-mute transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="acc-panel"><div><p class="px-5 pb-5 text-sm text-mute leading-relaxed" data-i18n="faq.a2">Todo projeto começa com um contrato de prestação de serviços com escopo, prazos, critérios de aceite e cláusula de confidencialidade (NDA). Em escopo fechado, o pagamento é dividido por marcos (ex.: 40% no início, 60% na entrega). Sprints e retainers são faturados no início de cada ciclo.</p></div></div>
+          </div>
+          <div class="acc-item reveal rounded-xl border border-line bg-surface">
+            <button type="button" class="acc-btn w-full flex items-center justify-between gap-4 text-left px-5 py-4" aria-expanded="false">
+              <span class="font-medium" data-i18n="faq.q3">De quem é o código-fonte?</span>
+              <svg class="acc-icon w-5 h-5 shrink-0 text-mute transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="acc-panel"><div><p class="px-5 pb-5 text-sm text-mute leading-relaxed" data-i18n="faq.a3">Seu. Após a quitação, a propriedade intelectual do código desenvolvido é transferida integralmente para você. O trabalho é feito no seu repositório (ou transferido para ele), com histórico de commits, documentação e instruções de deploy.</p></div></div>
+          </div>
+          <div class="acc-item reveal rounded-xl border border-line bg-surface">
+            <button type="button" class="acc-btn w-full flex items-center justify-between gap-4 text-left px-5 py-4" aria-expanded="false">
+              <span class="font-medium" data-i18n="faq.q4">Como é a comunicação durante o projeto?</span>
+              <svg class="acc-icon w-5 h-5 shrink-0 text-mute transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </button>
+            <div class="acc-panel"><div><p class="px-5 pb-5 text-sm text-mute leading-relaxed" data-i18n="faq.a4">Assíncrona e documentada: atualizações por escrito no Slack, WhatsApp ou e-mail, tarefas no seu board (GitHub Projects, Jira, Trello) e uma call curta semanal de alinhamento. Respondo em até 1 dia útil — ou em poucas horas no Fast-Track.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA final -->
+    <section class="relative py-20 border-t border-line/60">
+      <div class="mx-auto max-w-4xl px-4">
+        <div class="spot reveal relative overflow-hidden rounded-3xl border border-line bg-surface p-8 sm:p-12 text-center">
+          <div class="absolute inset-0 bg-grid opacity-60 pointer-events-none" aria-hidden="true"></div>
+          <h2 class="relative text-2xl sm:text-4xl font-bold tracking-tight" data-i18n="cta.title">Vamos tirar seu projeto do papel?</h2>
+          <p class="relative mt-4 text-mute max-w-xl mx-auto" data-i18n="cta.sub">Conte o que você precisa. Em até 1 dia útil você recebe uma proposta com escopo, prazo e investimento.</p>
+          <div class="relative mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+            <a href="#simulador" class="inline-flex items-center justify-center rounded-xl bg-brand text-void font-semibold px-5 py-3 hover:bg-emerald-400 transition" data-i18n="hero.cta1">Simular Escopo</a>
+            <a href="#" data-wa-generic target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center rounded-xl border border-line px-5 py-3 font-semibold hover:bg-white/5 transition" data-i18n="cta.wa">Falar no WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================================================================
+       RODAPÉ
+       >>> SUBSTITUA os links de LinkedIn e e-mail aqui (e no objeto CONFIG do JS) <<<
+  ================================================================= -->
+  <footer class="border-t border-line/60">
+    <div class="mx-auto max-w-6xl px-4 py-10 flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="text-center md:text-left">
+        <p class="text-sm font-semibold">João Guilherme <span class="text-mute font-normal">| Backend &amp; AppSec</span></p>
+        <p class="mt-1 text-xs text-mute"><span data-i18n="footer.tagline">Backend, automação e segurança aplicada.</span> © <span id="year"></span></p>
+      </div>
+      <nav class="flex items-center gap-2" aria-label="Social">
+        <a href="https://github.com/joao-guilherm-dev" target="_blank" rel="noopener noreferrer" class="grid place-items-center w-10 h-10 rounded-xl border border-line text-mute hover:text-ink hover:border-zinc-600 transition" aria-label="GitHub">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.27 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        </a>
+        <!-- LinkedIn (definido em CONFIG.linkedin) -->
+        <a id="lnLink" href="https://www.linkedin.com/in/joaoguilhermdev/" target="_blank" rel="noopener noreferrer" class="grid place-items-center w-10 h-10 rounded-xl border border-line text-mute hover:text-ink hover:border-zinc-600 transition" aria-label="LinkedIn">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.35V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></svg>
+        </a>
+        <!-- E-mail (definido em CONFIG.email) -->
+        <a id="mailLink" href="mailto:jonhsoares2104@gmail.com" class="grid place-items-center w-10 h-10 rounded-xl border border-line text-mute hover:text-ink hover:border-zinc-600 transition" aria-label="E-mail">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>
+        </a>
+        <!-- WhatsApp: número definido em CONFIG.whatsapp -->
+        <a href="#" data-wa-generic target="_blank" rel="noopener noreferrer" class="grid place-items-center w-10 h-10 rounded-xl border border-line text-mute hover:text-ink hover:border-zinc-600 transition" aria-label="WhatsApp">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.5h-.01a9.4 9.4 0 0 1-4.79-1.31l-.34-.2-3.56.93.95-3.47-.22-.36a9.4 9.4 0 0 1-1.44-5.01c0-5.2 4.23-9.43 9.43-9.43 2.52 0 4.88.98 6.66 2.76a9.36 9.36 0 0 1 2.76 6.67c0 5.2-4.23 9.43-9.44 9.43m8.03-17.46A11.27 11.27 0 0 0 12.05.72C5.79.72.7 5.81.7 12.07c0 2 .52 3.95 1.52 5.67L.6 23.65l6.05-1.59a11.3 11.3 0 0 0 5.4 1.38h.01c6.25 0 11.35-5.1 11.35-11.36 0-3.03-1.18-5.88-3.33-8.03"/></svg>
+        </a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- ================================================================
+       SNIPPETS DO TERMINAL (texto puro, lido pelo JS)
+  ================================================================= -->
+  <script type="text/plain" id="code-py">
+from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordBearer
+from jose import jwt, JWTError
+
+app = FastAPI(title="API de Gestão de Usuários")
+oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/token")
+
+
+def current_user(token: str = Depends(oauth2)) -> dict:
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=["HS256"])
+    except JWTError:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token")
+    return payload
+
+
+def require_role(role: str):
+    # RBAC: bloqueia acesso se o papel não estiver no token
+    def checker(user: dict = Depends(current_user)):
+        if role not in user.get("roles", []):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Forbidden")
+        return user
+    return checker
+
+
+@app.get("/api/v1/users", dependencies=[Depends(require_role("admin"))])
+async def list_users(limit: int = 50):
+    return await UserRepository.list(limit=min(limit, 100))
+  </script>
+  <script type="text/plain" id="code-java">
+@Service
+@RequiredArgsConstructor
+public class IntrusionMonitor {
+
+    private static final Pattern FAILED_LOGIN = Pattern.compile(
+        "Failed password for .* from (\\d+\\.\\d+\\.\\d+\\.\\d+)");
+
+    private static final int THRESHOLD = 5;
+
+    private final AlertService alerts;
+    private final Map<String, AtomicInteger> attempts = new ConcurrentHashMap<>();
+
+    // Analisa cada linha do auth.log em streaming
+    public void analyze(String line) {
+        Matcher m = FAILED_LOGIN.matcher(line);
+        if (!m.find()) return;
+
+        String ip = m.group(1);
+        int count = attempts
+            .computeIfAbsent(ip, k -> new AtomicInteger())
+            .incrementAndGet();
+
+        if (count >= THRESHOLD) {
+            alerts.raise(Severity.HIGH, "Brute force detected from " + ip);
+        }
+    }
+}
+  </script>
+  <script type="text/plain" id="code-yml">
+services:
+  api:
+    build: .
+    image: ghcr.io/joao-guilherm-dev/api-gestao:latest
+    env_file: .env
+    ports: ["8000:8000"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+
+# CI/CD (GitHub Actions): test -> trivy scan -> build -> push -> deploy
+volumes:
+  pgdata:
+  </script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ==============================================================
+       CONFIGURAÇÃO — >>> SUBSTITUA AQUI <<<
+       whatsapp: só números, com DDI + DDD (ex.: 5598999999999)
+       email:    seu e-mail profissional
+       linkedin: URL completa do seu perfil
+    =============================================================== */
+    const CONFIG = {
+      whatsapp: '5598984520490',                            // número do WhatsApp (DDI + DDD + número)
+      email: 'jonhsoares2104@gmail.com',                    // e-mail de contato
+      linkedin: 'https://www.linkedin.com/in/joaoguilhermdev/'   // URL do LinkedIn
+    };
+
+    /* ==============================================================
+       DICIONÁRIO i18n (PT / EN)
+    =============================================================== */
+    const I18N = {
+      pt: {
+        meta: {
+          title: 'João Guilherme | Backend & AppSec — APIs, Automação e Cibersegurança',
+          desc: 'Freelancer de backend: APIs de alta performance, automações inteligentes e segurança aplicada direto no seu código.'
+        },
+        aria: { lang: 'Mudar idioma para inglês', sound: 'Ativar ou desativar sons', menu: 'Abrir menu' },
+        nav: { solutions: 'Soluções', projects: 'Projetos', estimator: 'Simulador', faq: 'FAQ', cta: 'Iniciar Projeto', language: 'Idioma' },
+        hero: {
+          badge: 'Agenda Aberta para Projetos Freelance & Contratos PJ',
+          title: 'APIs de alta performance, automações inteligentes e <span class="text-gradient">segurança aplicada direto no seu código.</span>',
+          sub: 'Backend escalável em Python e Java, deploy em containers com CI/CD e proteção contra vulnerabilidades desde o primeiro commit — com entregas previsíveis e código que você pode auditar.',
+          cta1: 'Simular Escopo', cta2: 'Ver GitHub',
+          s1l: 'autenticação', s2l: 'deploy', s3l: 'segurança'
+        },
+        term: { copy: 'Copiar Código', copied: 'Copiado!', fail: 'Erro ao copiar' },
+        sol: {
+          eyebrow: '// soluções freelance',
+          title: 'Do endpoint ao deploy — com segurança em cada camada.',
+          sub: 'Serviços pensados para startups, agências e empresas que precisam de backend confiável sem montar um time inteiro.',
+          api: { t: 'Desenvolvimento de APIs & Sistemas Backend', d: 'Código-fonte limpo em repositório Git, documentação interativa (Swagger/OpenAPI), autenticação segura com JWT e RBAC, integração com banco de dados e suíte de testes automatizados.' },
+          int: { t: 'Automação de Tarefas & Integração de Sistemas', d: 'Scripts sob medida e conectores entre APIs e webhooks: gateways de pagamento, CRMs, WhatsApp e bancos de dados, com rotinas agendadas e documentação de operação.' },
+          logs: { t: 'Monitoramento de Logs & Detecção de Ameaças', d: 'Pipeline de ingestão e análise de logs em tempo real, regras de alerta customizadas para atividades suspeitas (brute force, anomalias, reverse shells) e painel ou relatório de incidentes.' },
+          ad: { t: 'Avaliação de Segurança de Active Directory', d: 'Mapeamento de permissões críticas, contas privilegiadas, GPOs vulneráveis e caminhos de escalonamento de privilégio, com relatório técnico e executivo e plano prático de hardening.' },
+          sec: { t: 'Cibersegurança & Pentest Web (AppSec)', d: 'Revisão de código seguro e testes de intrusão em APIs e aplicações web, com relatório priorizado por risco, evidências e plano de correção.' },
+          dep: { t: 'Arquitetura Docker & Esteira CI/CD Segura', d: 'Aplicações novas ou legadas em containers otimizados (Dockerfile + docker-compose), esteira automatizada de testes, análise estática de segurança (SAST) e deploy em nuvem.' }
+        },
+        mod: {
+          eyebrow: '// modelos de contratação',
+          title: 'Escolha o formato que cabe no seu momento.',
+          sub: 'Contratos claros, entregas por marcos e transparência total sobre prazo e escopo.',
+          m1: { t: 'Escopo Fechado', d: 'Ideal para MVPs e entregas bem definidas. Valor e prazo fixos, acordados antes do início.', f1: 'Proposta com escopo, marcos e critérios de aceite', f2: 'Pagamento por etapas entregues', f3: '30 dias de garantia para correções', tag: '→ melhor para: MVP / projeto pontual' },
+          m2: { badge: 'MAIS FLEXÍVEL', t: 'Sprint / Pacote de Horas', d: 'Para times que precisam de reforço técnico com prioridades que evoluem. Você define o backlog, eu executo.', f1: 'Sprints de 1 ou 2 semanas com demo ao final', f2: 'Relatório de horas e progresso semanal', f3: 'Trabalho direto no seu repositório e board', tag: '→ melhor para: evolução contínua / growth' },
+          m3: { t: 'Retainer Mensal', d: 'Consultoria contínua de backend e segurança: manutenção, monitoramento, revisões de código e suporte técnico estratégico.', f1: 'Horas mensais reservadas com SLA de resposta', f2: 'Revisão de PRs e auditoria de segurança recorrente', f3: 'Advisory técnico para decisões de arquitetura', tag: '→ melhor para: produto em produção / enterprise' }
+        },
+        sim: {
+          eyebrow: '// simulador de escopo',
+          title: 'Monte seu projeto e receba uma estimativa em segundos.',
+          sub: 'Selecione o que você precisa. O prazo e os entregáveis são calculados em tempo real — depois é só enviar o briefing.',
+          step1: 'Tipo de demanda', step1h: '(selecione uma ou mais)', step2: 'Nível de complexidade', step3: 'Urgência',
+          svc: { api: 'API REST / Backend', int: 'Automação / Integração', logs: 'Monitoramento de Logs / Blue Team', ad: 'Auditoria de Active Directory', sec: 'Auditoria de Segurança / Pentest', dep: 'Deploy Docker / CI/CD' },
+          cx: { mvp: 'MVP', mvpd: 'Validar a ideia rápido, com o essencial bem feito.', growth: 'Intermediário / Growth', growthd: 'Produto com usuários reais, mais regras e integrações.', ent: 'Escala / Enterprise', entd: 'Alto volume, compliance, observabilidade e SLA.' },
+          ur: { normal: 'Normal', normald: 'Cronograma padrão, sem taxa extra.', fast: 'Fast-Track', fastd: 'Prioridade na agenda, prazo ~35% menor.' },
+          result: 'estimativa.json', live: 'tempo real', deadline: 'Prazo estimado', businessDays: 'dias úteis',
+          weeks: '≈ {n} semana(s) de trabalho',
+          modelLabel: 'modelo sugerido', prioLabel: 'prioridade',
+          deliv: 'Entregáveis inclusos', send: 'Enviar Briefing no WhatsApp',
+          empty: 'Selecione pelo menos um tipo de demanda.',
+          note: 'Estimativa indicativa. O orçamento final é enviado após uma conversa rápida sobre o escopo.',
+          fastNote: 'Fast-Track inclui taxa de prioridade de +35% e canal de comunicação dedicado.',
+          prio: { normal: 'Normal', fast: 'Fast-Track ⚡' },
+          model: { fixed: 'Escopo Fechado', sprint: 'Sprint / Horas', retainer: 'Retainer Mensal' }
+        },
+        deliv: {
+          common: ['Repositório Git com histórico e README', 'Documentação técnica + handoff gravado'],
+          fast: 'Canal prioritário e atualizações diárias',
+          api: {
+            base: ['API REST com documentação interativa (Swagger/OpenAPI)', 'Autenticação JWT com controle de acesso (RBAC)', 'Integração com banco de dados (PostgreSQL/SQL)'],
+            growth: ['Suíte de testes automatizados (unitários + integração)', 'Rate limiting, paginação e cache'],
+            ent: ['Observabilidade: logs estruturados, métricas e tracing', 'Arquitetura preparada para escala horizontal']
+          },
+          int: {
+            base: ['Scripts de automação sob medida (Python/Bash/PowerShell)', 'Conector entre APIs/webhooks com validação de assinatura'],
+            growth: ['Agendamento de rotinas (Cron) com retry e idempotência', 'Documentação de operação das automações'],
+            ent: ['Orquestração de múltiplos sistemas (pagamentos, CRM, ERP)', 'Alertas de falha e reprocessamento automático']
+          },
+          logs: {
+            base: ['Pipeline de ingestão e análise de logs em tempo real', 'Regras de alerta para brute force e anomalias'],
+            growth: ['Detecção de reverse shells e atividades suspeitas', 'Painel ou relatório de incidentes'],
+            ent: ['Ajuste fino de regras e triagem contínua de alertas', 'Playbook de resposta a incidentes']
+          },
+          ad: {
+            base: ['Mapeamento de permissões críticas e contas privilegiadas', 'Relatório técnico e executivo com plano de remediação'],
+            growth: ['Análise de GPOs vulneráveis', 'Caminhos de escalonamento de privilégio (BloodHound)'],
+            ent: ['Plano de hardening priorizado por risco', 'Reavaliação após a aplicação das correções']
+          },
+          sec: {
+            base: ['Revisão de código seguro (OWASP Top 10)', 'Relatório de vulnerabilidades priorizado por risco'],
+            growth: ['Pentest de API/aplicação web com evidências', 'Plano de correção + reteste'],
+            ent: ['Testes de autenticação, autorização e lógica de negócio', 'Apresentação dos resultados para o time técnico']
+          },
+          dep: {
+            base: ['Containers otimizados (Dockerfile + docker-compose)', 'Deploy em nuvem com Nginx e HTTPS'],
+            growth: ['Esteira CI/CD no GitHub Actions com testes automatizados', 'Análise estática de segurança (SAST) na esteira'],
+            ent: ['Ambientes staging/produção isolados', 'Esteira documentada e entregue para o time do cliente']
+          }
+        },
+        wa: {
+          greet: 'Olá, João! Vim pelo seu site e gostaria de iniciar um projeto.',
+          head: '*Briefing do Projeto*',
+          services: 'Serviços', complexity: 'Complexidade', urgency: 'Urgência', estimate: 'Estimativa', model: 'Modelo sugerido',
+          days: 'dias úteis', deliverables: 'Entregáveis previstos',
+          closing: 'Podemos agendar uma conversa rápida para alinhar os detalhes?',
+          generic: 'Olá, João! Vim pelo seu site e gostaria de conversar sobre um projeto.'
+        },
+        proj: {
+          eyebrow: '// prova técnica', title: 'Projetos em destaque',
+          sub: 'Código aberto, para você avaliar como eu penso, estruturo e protejo uma aplicação.',
+          view: 'ver repositório ↗',
+          p1: 'Analisa logs de autenticação em tempo real, detecta padrões de força bruta e varredura, e dispara alertas por severidade.',
+          p2t: 'API de Gestão de Usuários',
+          p2: 'API REST com autenticação JWT, controle de acesso baseado em papéis (RBAC), validação rigorosa de entrada e documentação OpenAPI.',
+          p3: 'Detecta beaconing de malware para servidores C2 a partir de logs de conexão (Zeek, firewall, proxy, NetFlow). Pontua cada fluxo de 0 a 100 e mapeia os achados para o MITRE ATT&CK.',
+          p4: 'Detecta reverse shells em hosts ao vivo ou em capturas PCAP, com regras configuráveis mapeadas ao MITRE ATT&CK. Inclui regras Sigma, configuração Sysmon e queries para Splunk, Elastic e Microsoft Sentinel.',
+          p5: 'Ferramentas de automação e segurança para Windows: detecção de password spray (Event ID 4625), drift de configuração, integridade de arquivos (SHA-256), mini dashboard de SOC e relatório de saúde gerado com IA.',
+          allT: 'Todos os repositórios',
+          allD: 'Veja o código completo, testes e histórico de commits no GitHub.'
+        },
+        faq: {
+          eyebrow: '// perguntas frequentes', title: 'Antes de começarmos',
+          q1: 'Você emite Nota Fiscal?',
+          a1: 'Sim. Atuo como Pessoa Jurídica (CNPJ/MEI) e emito Nota Fiscal de Serviço para cada pagamento. Para clientes internacionais, emito invoice em inglês com recebimento em USD ou EUR.',
+          q2: 'Como funcionam pagamento e contrato?',
+          a2: 'Todo projeto começa com um contrato de prestação de serviços com escopo, prazos, critérios de aceite e cláusula de confidencialidade (NDA). Em escopo fechado, o pagamento é dividido por marcos (ex.: 40% no início, 60% na entrega). Sprints e retainers são faturados no início de cada ciclo.',
+          q3: 'De quem é o código-fonte?',
+          a3: 'Seu. Após a quitação, a propriedade intelectual do código desenvolvido é transferida integralmente para você. O trabalho é feito no seu repositório (ou transferido para ele), com histórico de commits, documentação e instruções de deploy.',
+          q4: 'Como é a comunicação durante o projeto?',
+          a4: 'Assíncrona e documentada: atualizações por escrito no Slack, WhatsApp ou e-mail, tarefas no seu board (GitHub Projects, Jira, Trello) e uma call curta semanal de alinhamento. Respondo em até 1 dia útil — ou em poucas horas no Fast-Track.'
+        },
+        cta: { title: 'Vamos tirar seu projeto do papel?', sub: 'Conte o que você precisa. Em até 1 dia útil você recebe uma proposta com escopo, prazo e investimento.', wa: 'Falar no WhatsApp' },
+        footer: { tagline: 'Backend, automação e segurança aplicada.' }
+      },
+
+      en: {
+        meta: {
+          title: 'João Guilherme | Backend & AppSec — APIs, Automation & Cybersecurity',
+          desc: 'Freelance backend engineer: high-performance APIs, smart automations, and security engineered directly into your code.'
+        },
+        aria: { lang: 'Switch language to Portuguese', sound: 'Toggle sound effects', menu: 'Open menu' },
+        nav: { solutions: 'Solutions', projects: 'Projects', estimator: 'Estimator', faq: 'FAQ', cta: 'Start a Project', language: 'Language' },
+        hero: {
+          badge: 'Available for Freelance Projects & B2B Contracts',
+          title: 'High-performance APIs, smart automations, and <span class="text-gradient">security engineered directly into your code.</span>',
+          sub: 'Scalable Python and Java backends, containerized deploys with CI/CD, and protection against vulnerabilities from the very first commit — with predictable delivery and code you can audit.',
+          cta1: 'Estimate Scope', cta2: 'View GitHub',
+          s1l: 'auth', s2l: 'deploy', s3l: 'security'
+        },
+        term: { copy: 'Copy Code', copied: 'Copied!', fail: 'Copy failed' },
+        sol: {
+          eyebrow: '// freelance solutions',
+          title: 'From endpoint to deploy — with security at every layer.',
+          sub: 'Services built for startups, agencies, and companies that need a reliable backend without hiring a full team.',
+          api: { t: 'Custom Backend & REST API Development', d: 'Clean source code in a Git repository, interactive docs (Swagger/OpenAPI), secure JWT and RBAC authentication, database integration, and an automated test suite.' },
+          int: { t: 'Workflow Automation & System Integrations', d: 'Custom scripts and connectors between APIs and webhooks: payment gateways, CRMs, WhatsApp, and databases, with scheduled jobs and runbook documentation.' },
+          logs: { t: 'Log Intrusion Detection & Threat Monitoring', d: 'Real-time log ingestion and analysis pipeline, custom alert rules for suspicious activity (brute force, anomalies, reverse shells), and an incident dashboard or report.' },
+          ad: { t: 'Active Directory Security Assessment', d: 'Mapping of critical permissions, privileged accounts, vulnerable GPOs, and privilege escalation paths, with a technical and executive report and a practical hardening plan.' },
+          sec: { t: 'Cybersecurity & Web Pentesting', d: 'Secure code review and penetration testing for APIs and web apps, with a risk-prioritized report, evidence, and remediation plan.' },
+          dep: { t: 'Docker Containerization & DevSecOps Pipelines', d: 'New or legacy apps packaged in optimized containers (Dockerfile + docker-compose), automated test pipeline, static security analysis (SAST), and cloud deploy.' }
+        },
+        mod: {
+          eyebrow: '// engagement models',
+          title: 'Pick the format that fits where you are.',
+          sub: 'Clear contracts, milestone-based delivery, and full transparency on timeline and scope.',
+          m1: { t: 'Fixed-Scope Project', d: 'Ideal for MVPs and well-defined deliverables. Fixed price and timeline, agreed before we start.', f1: 'Proposal with scope, milestones, and acceptance criteria', f2: 'Payment per delivered milestone', f3: '30-day bug-fix warranty', tag: '→ best for: MVP / one-off project' },
+          m2: { badge: 'MOST FLEXIBLE', t: 'Sprint / Hourly Pack', d: 'For teams that need engineering firepower with evolving priorities. You own the backlog, I ship it.', f1: '1- or 2-week sprints with a demo at the end', f2: 'Weekly hours and progress report', f3: 'Work directly in your repo and board', tag: '→ best for: continuous delivery / growth' },
+          m3: { t: 'Monthly Retainer & Advisory', d: 'Ongoing backend and security partnership: maintenance, monitoring, code reviews, and strategic technical support.', f1: 'Reserved monthly hours with response SLA', f2: 'PR reviews and recurring security audits', f3: 'Technical advisory for architecture decisions', tag: '→ best for: production products / enterprise' }
+        },
+        sim: {
+          eyebrow: '// scope estimator',
+          title: 'Build your project and get an estimate in seconds.',
+          sub: 'Pick what you need. Timeline and deliverables are calculated in real time — then just send the brief.',
+          step1: 'Type of work', step1h: '(select one or more)', step2: 'Complexity level', step3: 'Urgency',
+          svc: { api: 'REST API / Backend', int: 'Automation / Integration', logs: 'Log Monitoring / Blue Team', ad: 'Active Directory Audit', sec: 'Security Audit / Pentest', dep: 'Docker / CI/CD Deploy' },
+          cx: { mvp: 'MVP', mvpd: 'Validate the idea fast, with the essentials done right.', growth: 'Intermediate / Growth', growthd: 'A product with real users, more rules and integrations.', ent: 'Scale / Enterprise', entd: 'High volume, compliance, observability, and SLA.' },
+          ur: { normal: 'Normal', normald: 'Standard schedule, no extra fee.', fast: 'Fast-Track', fastd: 'Priority scheduling, ~35% shorter timeline.' },
+          result: 'estimate.json', live: 'live', deadline: 'Estimated timeline', businessDays: 'business days',
+          weeks: '≈ {n} week(s) of work',
+          modelLabel: 'suggested model', prioLabel: 'priority',
+          deliv: 'Included deliverables', send: 'Send Brief via WhatsApp',
+          empty: 'Select at least one type of work.',
+          note: 'Indicative estimate. The final quote is sent after a quick scoping call.',
+          fastNote: 'Fast-Track includes a +35% priority fee and a dedicated communication channel.',
+          prio: { normal: 'Normal', fast: 'Fast-Track ⚡' },
+          model: { fixed: 'Fixed-Scope', sprint: 'Sprint / Hourly', retainer: 'Monthly Retainer' }
+        },
+        deliv: {
+          common: ['Git repository with history and README', 'Technical docs + recorded handoff'],
+          fast: 'Priority channel and daily updates',
+          api: {
+            base: ['REST API with interactive docs (Swagger/OpenAPI)', 'JWT authentication with access control (RBAC)', 'Database integration (PostgreSQL/SQL)'],
+            growth: ['Automated test suite (unit + integration)', 'Rate limiting, pagination, and caching'],
+            ent: ['Observability: structured logs, metrics, and tracing', 'Architecture ready for horizontal scaling']
+          },
+          int: {
+            base: ['Custom automation scripts (Python/Bash/PowerShell)', 'API/webhook connector with signature validation'],
+            growth: ['Scheduled jobs (Cron) with retries and idempotency', 'Runbook documentation for the automations'],
+            ent: ['Multi-system orchestration (payments, CRM, ERP)', 'Failure alerts and automatic reprocessing']
+          },
+          logs: {
+            base: ['Real-time log ingestion and analysis pipeline', 'Alert rules for brute force and anomalies'],
+            growth: ['Reverse shell and suspicious activity detection', 'Incident dashboard or report'],
+            ent: ['Ongoing rule tuning and alert triage', 'Incident response playbook']
+          },
+          ad: {
+            base: ['Mapping of critical permissions and privileged accounts', 'Technical and executive report with remediation plan'],
+            growth: ['Vulnerable GPO analysis', 'Privilege escalation paths (BloodHound)'],
+            ent: ['Risk-prioritized hardening plan', 'Re-assessment after fixes are applied']
+          },
+          sec: {
+            base: ['Secure code review (OWASP Top 10)', 'Risk-prioritized vulnerability report'],
+            growth: ['API/web app pentest with evidence', 'Remediation plan + retest'],
+            ent: ['Authentication, authorization, and business logic testing', 'Findings walkthrough with the engineering team']
+          },
+          dep: {
+            base: ['Optimized containers (Dockerfile + docker-compose)', 'Cloud deploy with Nginx and HTTPS'],
+            growth: ['GitHub Actions CI/CD pipeline with automated tests', 'Static security analysis (SAST) in the pipeline'],
+            ent: ['Isolated staging/production environments', 'Documented pipeline handed off to your team']
+          }
+        },
+        wa: {
+          greet: "Hi João! I found you through your website and I'd like to start a project.",
+          head: '*Project Brief*',
+          services: 'Services', complexity: 'Complexity', urgency: 'Urgency', estimate: 'Estimate', model: 'Suggested model',
+          days: 'business days', deliverables: 'Expected deliverables',
+          closing: 'Could we schedule a quick call to go over the details?',
+          generic: "Hi João! I found you through your website and I'd like to talk about a project."
+        },
+        proj: {
+          eyebrow: '// technical proof', title: 'Featured projects',
+          sub: 'Open source, so you can see how I think, structure, and secure an application.',
+          view: 'view repository ↗',
+          p1: 'Analyzes authentication logs in real time, detects brute-force and scanning patterns, and fires severity-based alerts.',
+          p2t: 'User Management API',
+          p2: 'REST API with JWT authentication, role-based access control (RBAC), strict input validation, and OpenAPI docs.',
+          p3: 'Detects malware beaconing to C2 servers from connection logs (Zeek, firewall, proxy, NetFlow). Scores each flow from 0 to 100 and maps findings to MITRE ATT&CK.',
+          p4: 'Detects reverse shells on live hosts or in PCAP captures, with configurable rules mapped to MITRE ATT&CK. Ships Sigma rules, a Sysmon config, and queries for Splunk, Elastic, and Microsoft Sentinel.',
+          p5: 'Automation and security tools for Windows: password spray detection (Event ID 4625), configuration drift, file integrity (SHA-256), a mini SOC dashboard, and an AI-generated health report.',
+          allT: 'All repositories',
+          allD: 'Browse the full code, tests, and commit history on GitHub.'
+        },
+        faq: {
+          eyebrow: '// frequently asked questions', title: 'Before we start',
+          q1: 'Do you issue invoices?',
+          a1: 'Yes. I operate as a registered Brazilian business (CNPJ/MEI) and issue an official service invoice (Nota Fiscal) for every payment. International clients receive an English invoice, payable in USD or EUR.',
+          q2: 'How do payment and contracts work?',
+          a2: 'Every project starts with a service agreement covering scope, timeline, acceptance criteria, and a confidentiality clause (NDA). Fixed-scope projects are paid per milestone (e.g. 40% upfront, 60% on delivery). Sprints and retainers are billed at the start of each cycle.',
+          q3: 'Who owns the source code?',
+          a3: 'You do. Once paid in full, all intellectual property of the code is transferred to you. Work happens in your repository (or is transferred to it), with full commit history, documentation, and deploy instructions.',
+          q4: 'How does communication work during the project?',
+          a4: 'Async and documented: written updates via Slack, WhatsApp, or email, tasks on your board (GitHub Projects, Jira, Trello), and a short weekly sync call. I reply within 1 business day — or within a few hours on Fast-Track.'
+        },
+        cta: { title: "Ready to get your project off the ground?", sub: "Tell me what you need. Within 1 business day you'll get a proposal with scope, timeline, and investment.", wa: 'Chat on WhatsApp' },
+        footer: { tagline: 'Backend, automation, and applied security.' }
+      }
+    };
+
+    /* ==============================================================
+       Utilitários
+    =============================================================== */
+    const $ = (s, r = document) => r.querySelector(s);
+    const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    };
+
+    let lang = (function detectLang() {
+      const saved = store.get('jg_lang');
+      if (saved === 'pt' || saved === 'en') return saved;
+      const nav = (navigator.language || navigator.userLanguage || 'pt').toLowerCase();
+      return nav.startsWith('pt') ? 'pt' : 'en';
+    })();
+
+    function t(path, l = lang) {
+      const val = path.split('.').reduce((o, k) => (o && o[k] !== undefined ? o[k] : undefined), I18N[l]);
+      return val === undefined ? path : val;
+    }
+
+    /* ==============================================================
+       Áudio (Web Audio API) — sons discretos com mute
+    =============================================================== */
+    let muted = store.get('jg_muted') === '1';
+    let actx = null;
+    const TONES = { on: [660, 990], off: [520, 390], tick: [740, 740], lang: [520, 880], tab: [600, 700], ok: [880, 1320] };
+
+    function sfx(type) {
+      if (muted) return;
+      try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        if (actx.state === 'suspended') actx.resume();
+        const [f1, f2] = TONES[type] || TONES.tick;
+        const now = actx.currentTime;
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f1, now);
+        o.frequency.exponentialRampToValueAtTime(f2, now + 0.09);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(0.05, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        o.connect(g).connect(actx.destination);
+        o.start(now);
+        o.stop(now + 0.15);
+      } catch (e) { /* áudio indisponível */ }
+    }
+
+    function renderSound() {
+      $$('.sound-toggle').forEach(b => {
+        $('.icon-on', b).classList.toggle('hidden', muted);
+        $('.icon-off', b).classList.toggle('hidden', !muted);
+        b.setAttribute('aria-pressed', String(!muted));
+      });
+    }
+    $$('.sound-toggle').forEach(b => b.addEventListener('click', () => {
+      muted = !muted;
+      store.set('jg_muted', muted ? '1' : '0');
+      renderSound();
+      if (!muted) sfx('on');
+    }));
+
+    /* ==============================================================
+       Aplicação do idioma
+    =============================================================== */
+    function applyLang() {
+      document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en';
+      document.title = t('meta.title');
+      const md = $('meta[name="description"]');
+      if (md) md.setAttribute('content', t('meta.desc'));
+
+      $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+      $$('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+      $$('[data-i18n-aria]').forEach(el => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+
+      $$('.lang-toggle').forEach(btn => {
+        $$('[data-l]', btn).forEach(s => {
+          const active = s.dataset.l === lang;
+          s.classList.toggle('bg-brand', active);
+          s.classList.toggle('text-void', active);
+          s.classList.toggle('text-mute', !active);
+        });
+      });
+
+      $$('[data-wa-generic]').forEach(a => { a.href = waLink(t('wa.generic')); });
+      updateSim();
+    }
+
+    $$('.lang-toggle').forEach(btn => btn.addEventListener('click', () => {
+      lang = lang === 'pt' ? 'en' : 'pt';
+      store.set('jg_lang', lang);
+      sfx('lang');
+      document.body.classList.add('i18n-fade');
+      applyLang();
+    }));
+
+    /* ==============================================================
+       Links de contato (lidos do CONFIG)
+    =============================================================== */
+    function waLink(text) {
+      return 'https://wa.me/' + CONFIG.whatsapp + '?text=' + encodeURIComponent(text);
+    }
+    $('#mailLink').href = 'mailto:' + CONFIG.email;
+    $('#lnLink').href = CONFIG.linkedin;
+    $('#year').textContent = new Date().getFullYear();
+
+    /* ==============================================================
+       Menu mobile
+    =============================================================== */
+    const menuBtn = $('#menuBtn');
+    const mobileMenu = $('#mobileMenu');
+    function setMenu(open) {
+      mobileMenu.classList.toggle('hidden', !open);
+      menuBtn.setAttribute('aria-expanded', String(open));
+      $('#menuIcon').setAttribute('d', open ? 'M6 6l12 12M18 6 6 18' : 'M4 7h16M4 12h16M4 17h16');
+    }
+    menuBtn.addEventListener('click', () => setMenu(mobileMenu.classList.contains('hidden')));
+    $$('.mobile-link').forEach(a => a.addEventListener('click', () => setMenu(false)));
+    window.addEventListener('resize', () => { if (window.innerWidth >= 1024) setMenu(false); });
+
+    /* ==============================================================
+       Terminal interativo (abas + syntax highlight + copiar)
+    =============================================================== */
+    const LANGS = {
+      py: {
+        label: 'Python 3.12 · FastAPI · JWT', comment: '#',
+        kw: ['from', 'import', 'def', 'async', 'await', 'return', 'try', 'except', 'raise', 'if', 'not', 'in', 'for', 'class', 'with', 'as', 'None', 'True', 'False'],
+        status: ['200 OK', 12]
+      },
+      java: {
+        label: 'Java 21 · Spring Boot · Logs', comment: '//',
+        kw: ['public', 'private', 'static', 'final', 'class', 'void', 'int', 'return', 'if', 'new', 'String', 'import', 'package'],
+        status: ['200 OK', 9]
+      },
+      yml: {
+        label: 'YAML · Docker Compose · CI/CD', comment: '#',
+        kw: ['services', 'volumes', 'healthcheck', 'environment', 'depends_on', 'build', 'image', 'ports', 'test', 'interval', 'condition', 'env_file', 'read_only', 'security_opt', 'api', 'db', 'pgdata'],
+        status: ['200 OK', 14]
+      }
+    };
+    const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+    function highlight(src, cfg) {
+      const cm = cfg.comment === '#' ? '#.*$' : '\\/\\/.*$';
+      const kw = '\\b(?:' + cfg.kw.join('|') + ')\\b';
+      const re = new RegExp('(' + cm + ')|("(?:[^"\\\\\\n]|\\\\.)*"|\'(?:[^\'\\\\\\n]|\\\\.)*\')|(@[A-Za-z_]\\w*)|(' + kw + ')|(\\b\\d+(?:\\.\\d+)?\\b)', 'gm');
+      let out = '', last = 0, m;
+      while ((m = re.exec(src)) !== null) {
+        if (m[0] === '') { re.lastIndex++; continue; }
+        out += esc(src.slice(last, m.index));
+        const cls = m[1] ? 'tk-c' : m[2] ? 'tk-s' : m[3] ? 'tk-a' : m[4] ? 'tk-k' : 'tk-n';
+        out += '<span class="' + cls + '">' + esc(m[0]) + '</span>';
+        last = re.lastIndex;
+      }
+      return out + esc(src.slice(last));
+    }
+
+    const CODE = {};
+    Object.keys(LANGS).forEach(k => {
+      const raw = $('#code-' + k).textContent.replace(/^\n+/, '').replace(/\s+$/, '');
+      // remove indentação comum gerada pelo HTML
+      const lines = raw.split('\n');
+      const indent = Math.min(...lines.filter(l => l.trim()).map(l => l.match(/^ */)[0].length));
+      CODE[k] = lines.map(l => l.slice(indent)).join('\n');
+    });
+
+    let currentTab = 'py';
+    function showTab(k, withSound) {
+      currentTab = k;
+      $$('.code-tab').forEach(b => {
+        const on = b.dataset.tab === k;
+        b.setAttribute('aria-selected', String(on));
+        b.classList.toggle('border-brand', on);
+        b.classList.toggle('text-ink', on);
+        b.classList.toggle('bg-surface', on);
+        b.classList.toggle('border-transparent', !on);
+        b.classList.toggle('text-mute', !on);
+      });
+      $('#codeView').innerHTML = highlight(CODE[k], LANGS[k]);
+      $('#langLabel').textContent = LANGS[k].label;
+      const [code, base] = LANGS[k].status;
+      $('#statusText').textContent = code + ' | ' + (base + Math.floor(Math.random() * 6)) + 'ms';
+      if (withSound) sfx('tab');
+    }
+    $$('.code-tab').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab, true)));
+
+    let copyTimer;
+    $('#copyBtn').addEventListener('click', async () => {
+      const text = CODE[currentTab];
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (e) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          ok = document.execCommand('copy');
+          ta.remove();
+        } catch (e2) { ok = false; }
+      }
+      const label = $('#copyLabel');
+      const btn = $('#copyBtn');
+      label.textContent = t(ok ? 'term.copied' : 'term.fail');
+      btn.classList.toggle('text-emerald-300', ok);
+      btn.classList.toggle('border-brand', ok);
+      if (ok) sfx('ok');
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        label.textContent = t('term.copy');
+        btn.classList.remove('text-emerald-300', 'border-brand');
+      }, 1800);
+    });
+
+    /* ==============================================================
+       Simulador de Escopo & Orçamento
+    =============================================================== */
+    const SVC_ORDER = ['api', 'int', 'logs', 'ad', 'sec', 'dep'];
+    const BASE_DAYS = { api: 10, int: 4, logs: 7, ad: 5, sec: 7, dep: 4 };   // dias úteis base (MVP)
+    const CX_MULT = { mvp: 1, growth: 1.7, ent: 2.8 };          // multiplicador por complexidade
+    const FAST_MULT = 0.65;                                      // Fast-Track: ~35% mais rápido
+
+    const simForm = $('#simForm');
+
+    function readSim() {
+      const services = $$('input[name="svc"]:checked', simForm).map(i => i.value);
+      const cx = ($('input[name="cx"]:checked', simForm) || {}).value || 'mvp';
+      const ur = ($('input[name="ur"]:checked', simForm) || {}).value || 'normal';
+      return { services, cx, ur };
+    }
+
+    function computeSim({ services, cx, ur }) {
+      if (!services.length) return null;
+      let days = services.reduce((s, k) => s + BASE_DAYS[k], 0);
+      if (services.length > 1) days *= 0.85;                     // ganho por setup compartilhado
+      days *= CX_MULT[cx];
+      if (ur === 'fast') days *= FAST_MULT;
+      const min = Math.max(2, Math.round(days * 0.85));
+      const max = Math.max(min + 1, Math.round(days * 1.15));
+      const weeks = Math.max(1, Math.ceil(max / 5));
+
+      let model = 'sprint';
+      if (cx === 'ent') model = 'retainer';
+      else if (services.includes('logs') && cx === 'growth') model = 'retainer';   // monitoramento contínuo
+      else if (cx === 'mvp' && services.length <= 2) model = 'fixed';
+
+      const deliv = [];
+      SVC_ORDER.filter(k => services.includes(k)).forEach(k => {
+        const d = t('deliv.' + k);
+        deliv.push(...d.base);
+        if (cx === 'growth' || cx === 'ent') deliv.push(...d.growth);
+        if (cx === 'ent') deliv.push(...d.ent);
+      });
+      deliv.push(...t('deliv.common'));
+      if (ur === 'fast') deliv.push(t('deliv.fast'));
+
+      return { min, max, weeks, model, deliv };
+    }
+
+    function buildWaMessage(state, res) {
+      const svcNames = SVC_ORDER.filter(k => state.services.includes(k)).map(k => t('sim.svc.' + k));
+      const lines = [
+        t('wa.greet'),
+        '',
+        '📋 ' + t('wa.head'),
+        '• ' + t('wa.services') + ': ' + svcNames.join(', '),
+        '• ' + t('wa.complexity') + ': ' + t('sim.cx.' + state.cx),
+        '• ' + t('wa.urgency') + ': ' + t('sim.ur.' + state.ur),
+        '• ' + t('wa.estimate') + ': ' + res.min + '–' + res.max + ' ' + t('wa.days'),
+        '• ' + t('wa.model') + ': ' + t('sim.model.' + res.model),
+        '',
+        '✅ ' + t('wa.deliverables') + ':',
+        ...res.deliv.map(d => '- ' + d),
+        '',
+        t('wa.closing')
+      ];
+      return lines.join('\n');
+    }
+
+    const CHECK_SVG = '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    function updateSim() {
+      // marcador visual dos checkboxes
+      $$('input[name="svc"]', simForm).forEach(i => {
+        const chk = $('.chk', i.parentElement);
+        chk.innerHTML = i.checked ? CHECK_SVG : '';
+        chk.classList.toggle('bg-brand', i.checked);
+        chk.classList.toggle('border-brand', i.checked);
+        chk.classList.toggle('text-void', i.checked);
+      });
+
+      const state = readSim();
+      const res = computeSim(state);
+      const wa = $('#waBtn');
+      const deliv = $('#estDeliv');
+
+      $('#fastNote').classList.toggle('hidden', state.ur !== 'fast');
+      $('#estPrio').textContent = t('sim.prio.' + state.ur);
+
+      if (!res) {
+        $('#estDays').textContent = '—';
+        $('#estWeeks').textContent = '';
+        $('#estModel').textContent = '—';
+        deliv.innerHTML = '';
+        wa.classList.add('opacity-40', 'pointer-events-none');
+        wa.setAttribute('aria-disabled', 'true');
+        wa.href = '#';
+        $('#simEmpty').classList.remove('hidden');
+        return;
+      }
+
+      $('#simEmpty').classList.add('hidden');
+      wa.classList.remove('opacity-40', 'pointer-events-none');
+      wa.removeAttribute('aria-disabled');
+
+      $('#estDays').textContent = res.min + '–' + res.max;
+      $('#estWeeks').textContent = t('sim.weeks').replace('{n}', res.weeks);
+      $('#estModel').textContent = t('sim.model.' + res.model);
+      deliv.innerHTML = res.deliv.map(d =>
+        '<li class="flex gap-2.5"><svg class="w-4 h-4 mt-0.5 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span class="text-zinc-300">' + esc(d) + '</span></li>'
+      ).join('');
+
+      wa.href = waLink(buildWaMessage(state, res));
+    }
+
+    simForm.addEventListener('change', e => {
+      if (e.target.name === 'svc') sfx(e.target.checked ? 'on' : 'off');
+      else sfx('tick');
+      updateSim();
+    });
+
+    /* ==============================================================
+       FAQ (acordeão)
+    =============================================================== */
+    $$('.acc-btn').forEach(btn => btn.addEventListener('click', () => {
+      const item = btn.closest('.acc-item');
+      const open = !item.classList.contains('open');
+      $$('.acc-item').forEach(i => { i.classList.remove('open'); $('.acc-btn', i).setAttribute('aria-expanded', 'false'); });
+      if (open) { item.classList.add('open'); btn.setAttribute('aria-expanded', 'true'); }
+    }));
+
+    /* ==============================================================
+       Spotlight nos cards + reveal on scroll
+    =============================================================== */
+    document.addEventListener('pointermove', e => {
+      const card = e.target.closest && e.target.closest('.spot');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--x', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--y', (e.clientY - r.top) + 'px');
+    }, { passive: true });
+
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+      }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+      $$('.reveal').forEach(el => io.observe(el));
+    } else {
+      $$('.reveal').forEach(el => el.classList.add('in'));
+    }
+
+    /* ==============================================================
+       Init
+    =============================================================== */
+    renderSound();
+    showTab('py', false);
+    applyLang();
+  })();
+  </script>
+</body>
+</html>
